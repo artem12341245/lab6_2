@@ -6,70 +6,78 @@
         {
             Console.OutputEncoding = System.Text.Encoding.UTF8;
 
-            MyFrac f1 = ReadFractionWithRetry("перший");
-            MyFrac f2 = ReadFractionWithRetry("другий");
-
-            f1 = FixNegativeDenominator(f1);
-            f2 = FixNegativeDenominator(f2);
-
-            Console.WriteLine("Введіть значення n для останніх двох завдань:");
-            int n = int.Parse(Console.ReadLine());
-
-            Console.WriteLine("Вами було введено дроби:");
-            Console.WriteLine(f1);
-            Console.WriteLine(f2);
-
-            Console.WriteLine("Ваші дроби з виділеною цілою частиною:");
-            Console.WriteLine(f1.ToStringWithIntPart());
-            Console.WriteLine(f2.ToStringWithIntPart());
-
-            Console.WriteLine("Ваші дроби як дійсні значення:");
-            Console.WriteLine(f1.DoubleValue());
-            Console.WriteLine(f2.DoubleValue());
-
-            Console.WriteLine("Результат додавання ваших дробів:");
-            Console.WriteLine((f1 + f2).Normalize());
-
-            Console.WriteLine("Результат віднімання ваших дробів:");
-            Console.WriteLine((f1 - f2).Normalize());
-
-            Console.WriteLine("Результат множення ваших дробів:");
-            Console.WriteLine((f1 * f2).Normalize());
-
-            Console.WriteLine("Результат ділення ваших дробів:");
             try
             {
-                Console.WriteLine((f1 / f2).Normalize());
-            }
-            catch (ZeroDivisionFractionException ex)
-            {
-                Console.WriteLine(ex.Message + " Замінюємо другий дріб на 1/1.");
-                f2 = new MyFrac(1, 1);
-                Console.WriteLine((f1 / f2).Normalize());
-            }
+                MyFrac f1 = ReadFractionWithRetry("перший");
+                MyFrac f2 = ReadFractionWithRetry("другий");
 
-            Console.WriteLine("Результат 1/(1*2) + 1/(2*3) + 1/(3*4) + ... + 1/(n*(n+1)):");
-            try
-            {
-                Console.WriteLine(CalcExpr1(n).Normalize());
-            }
-            catch (InvalidSeriesBoundException ex)
-            {
-                Console.WriteLine(ex.Message + " Змінюємо n на 1.");
-                n = 1;
-                Console.WriteLine(CalcExpr1(n).Normalize());
-            }
+                f1 = NormalizeSignWithAutoFix(f1);
+                f2 = NormalizeSignWithAutoFix(f2);
 
-            Console.WriteLine("Результат (1 - 1/4)*(1 - 1/9)*(1 - 1/16)*...*(1 - 1/n^2):");
-            try
-            {
-                Console.WriteLine(CalcExpr2(n).Normalize());
+                int n = ReadIntWithRetry("Введіть значення n для останніх двох завдань:");
+
+                Console.WriteLine("Вами було введено дроби:");
+                Console.WriteLine(f1);
+                Console.WriteLine(f2);
+
+                Console.WriteLine("Ваші дроби з виділеною цілою частиною:");
+                Console.WriteLine(f1.ToStringWithIntPart());
+                Console.WriteLine(f2.ToStringWithIntPart());
+
+                Console.WriteLine("Ваші дроби як дійсні значення:");
+                Console.WriteLine(f1.DoubleValue());
+                Console.WriteLine(f2.DoubleValue());
+
+                Console.WriteLine("Результат додавання ваших дробів:");
+                Console.WriteLine((f1 + f2).Normalize());
+
+                Console.WriteLine("Результат віднімання ваших дробів:");
+                Console.WriteLine((f1 - f2).Normalize());
+
+                Console.WriteLine("Результат множення ваших дробів:");
+                Console.WriteLine((f1 * f2).Normalize());
+
+                Console.WriteLine("Результат ділення ваших дробів:");
+                try
+                {
+                    Console.WriteLine((f1 / f2).Normalize());
+                }
+                catch (ZeroDivisionFractionException ex)
+                {
+                    Console.WriteLine(ex.Message + " Замінюємо другий дріб на 1/1.");
+                    f2 = new MyFrac(1, 1);
+                    Console.WriteLine((f1 / f2).Normalize());
+                }
+
+                Console.WriteLine("Результат 1/(1*2) + 1/(2*3) + 1/(3*4) + ... + 1/(n*(n+1)):");
+                try
+                {
+                    Console.WriteLine(CalcExpr1(n).Normalize());
+                }
+                catch (InvalidSeriesBoundException ex)
+                {
+                    Console.WriteLine(ex.Message + " Змінюємо n на 1.");
+                    Console.WriteLine(CalcExpr1(1).Normalize());
+                }
+
+                Console.WriteLine("Результат (1 - 1/4)*(1 - 1/9)*(1 - 1/16)*...*(1 - 1/n^2):");
+                try
+                {
+                    Console.WriteLine(CalcExpr2(n).Normalize());
+                }
+                catch (InvalidSeriesBoundException ex)
+                {
+                    Console.WriteLine(ex.Message + " Змінюємо n на 2.");
+                    Console.WriteLine(CalcExpr2(2).Normalize());
+                }
             }
-            catch (InvalidSeriesBoundException ex)
+            catch (FatalFractionException ex)
             {
-                Console.WriteLine(ex.Message + " Змінюємо n на 2.");
-                n = 2;
-                Console.WriteLine(CalcExpr2(n).Normalize());
+                Console.WriteLine("Критична помилка: " + ex.Message + " Роботу програми завершено.");
+            }
+            catch (OverflowException ex)
+            {
+                Console.WriteLine("Переповнення типу при обчисленнях: " + ex.Message + " Роботу програми завершено.");
             }
         }
 
@@ -77,9 +85,8 @@
         {
             while (true)
             {
-                Console.WriteLine($"Введіть {label} дріб. Спочатку чисельник, потім знаменник (через Enter):");
-                long nom = long.Parse(Console.ReadLine());
-                long denom = long.Parse(Console.ReadLine());
+                long nom = ReadLongWithRetry($"Введіть чисельник для {label} дробу:");
+                long denom = ReadLongWithRetry($"Введіть знаменник для {label} дробу:");
 
                 try
                 {
@@ -92,19 +99,56 @@
             }
         }
 
-        static MyFrac FixNegativeDenominator(MyFrac frac)
+        static long ReadLongWithRetry(string prompt)
+        {
+            while (true)
+            {
+                Console.WriteLine(prompt);
+                string input = Console.ReadLine();
+
+                if (long.TryParse(input, out long value))
+                {
+                    return value;
+                }
+
+                Console.WriteLine("Некоректне ціле число (або вихід за межі long). Спробуйте ще раз.");
+            }
+        }
+
+        static int ReadIntWithRetry(string prompt)
+        {
+            while (true)
+            {
+                Console.WriteLine(prompt);
+                string input = Console.ReadLine();
+
+                if (int.TryParse(input, out int value))
+                {
+                    return value;
+                }
+
+                Console.WriteLine("Некоректне значення n. Спробуйте ще раз.");
+            }
+        }
+
+        static void EnsurePositiveDenominator(MyFrac frac)
+        {
+            if (frac.Denom < 0)
+            {
+                throw new NegativeDenominatorException();
+            }
+        }
+
+        static MyFrac NormalizeSignWithAutoFix(MyFrac frac)
         {
             try
             {
-                if (frac.Denom < 0)
-                {
-                    throw new FractionInitializationException("Знаменник від'ємний — виконується автовиправлення знаку.");
-                }
+                EnsurePositiveDenominator(frac);
                 return frac;
             }
-            catch (FractionInitializationException ex)
+            catch (NegativeDenominatorException ex)
             {
-                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.Message + " Виконується автовиправлення знаку.");
                 return new MyFrac(-frac.Nom, -frac.Denom);
             }
         }

@@ -1,8 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace lab6_2
 {
@@ -37,6 +33,11 @@ namespace lab6_2
                 throw new ZeroDenominatorException();
             }
 
+            if (denom == long.MinValue || nom == long.MinValue)
+            {
+                throw new FatalFractionException("Критичне граничне значення чисельника або знаменника.");
+            }
+
             this.nom = nom;
             this.denom = denom;
         }
@@ -51,7 +52,7 @@ namespace lab6_2
         {
             if (other == null)
             {
-                throw new ArgumentNullException(nameof(other));
+                throw new FractionInitializationException("Неможливо скопіювати null-об'єкт дробу.");
             }
 
             nom = other.nom;
@@ -114,43 +115,52 @@ namespace lab6_2
         {
             if (f1 == null || f2 == null)
             {
-                throw new ArgumentNullException("Дріб не може бути null.");
+                throw new FractionInitializationException("Дріб не може бути null.");
             }
 
-            long resNom = f1.nom * f2.denom + f2.nom * f1.denom;
-            long resDenom = f1.denom * f2.denom;
-            return new MyFrac(resNom, resDenom).Normalize();
+            checked
+            {
+                long resNom = f1.nom * f2.denom + f2.nom * f1.denom;
+                long resDenom = f1.denom * f2.denom;
+                return new MyFrac(resNom, resDenom).Normalize();
+            }
         }
 
         public static MyFrac operator -(MyFrac f1, MyFrac f2)
         {
             if (f1 == null || f2 == null)
             {
-                throw new ArgumentNullException("Дріб не може бути null.");
+                throw new FractionInitializationException("Дріб не може бути null.");
             }
 
-            long resNom = f1.nom * f2.denom - f2.nom * f1.denom;
-            long resDenom = f1.denom * f2.denom;
-            return new MyFrac(resNom, resDenom).Normalize();
+            checked
+            {
+                long resNom = f1.nom * f2.denom - f2.nom * f1.denom;
+                long resDenom = f1.denom * f2.denom;
+                return new MyFrac(resNom, resDenom).Normalize();
+            }
         }
 
         public static MyFrac operator *(MyFrac f1, MyFrac f2)
         {
             if (f1 == null || f2 == null)
             {
-                throw new ArgumentNullException("Дріб не може бути null.");
+                throw new FractionInitializationException("Дріб не може бути null.");
             }
 
-            long resNom = f1.nom * f2.nom;
-            long resDenom = f1.denom * f2.denom;
-            return new MyFrac(resNom, resDenom).Normalize();
+            checked
+            {
+                long resNom = f1.nom * f2.nom;
+                long resDenom = f1.denom * f2.denom;
+                return new MyFrac(resNom, resDenom).Normalize();
+            }
         }
 
         public static MyFrac operator /(MyFrac f1, MyFrac f2)
         {
             if (f1 == null || f2 == null)
             {
-                throw new ArgumentNullException("Дріб не може бути null.");
+                throw new FractionInitializationException("Дріб не може бути null.");
             }
 
             if (f2.nom == 0)
@@ -158,9 +168,12 @@ namespace lab6_2
                 throw new ZeroDivisionFractionException();
             }
 
-            long resNom = f1.nom * f2.denom;
-            long resDenom = f1.denom * f2.nom;
-            return new MyFrac(resNom, resDenom).Normalize();
+            checked
+            {
+                long resNom = f1.nom * f2.denom;
+                long resDenom = f1.denom * f2.nom;
+                return new MyFrac(resNom, resDenom).Normalize();
+            }
         }
     }
 }
